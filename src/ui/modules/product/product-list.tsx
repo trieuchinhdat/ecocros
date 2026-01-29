@@ -6,6 +6,7 @@ import type { Product, ProductList } from '@/sanity/types'
 import ResponsiveImage from '@/ui/responsiveImage'
 import { moduleAttributes } from '..'
 import ProductListClient from './product-list-client'
+import ProductListIntro from './product-list-intro'
 
 // 1. Định nghĩa Type rõ ràng cho kết quả trả về
 type ProductListQueryResult = {
@@ -104,11 +105,13 @@ export default async function ProductListCategory({
 				style={{ backgroundColor: backgroundColor, color: textColor }}
 			>
 				{/* Intro */}
-				{intro?.length > 0 && (
+				{/* {intro?.length > 0 && (
 					<header className="prose">
 						<PortableText value={intro} />
 					</header>
-				)}
+				)} */}
+
+				<ProductListIntro intro={intro} enableFilter={enableFilter} />
 
 				{/* Products List */}
 				<Suspense fallback={<ProductListSkeleton />}>

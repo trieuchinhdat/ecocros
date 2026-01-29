@@ -20,34 +20,46 @@ import { IoIosLink } from 'react-icons/io'
 import { LuMessageSquareMore } from 'react-icons/lu'
 import { SiZalo } from 'react-icons/si'
 import { cn } from '@/lib/utils'
-import { getSite } from '@/sanity/lib/queries'
 import SanityLink from './sanity-link'
 
-export default function ChatBox({ className }: ComponentProps<'div'>) {
-	const [socialItems, setSocialItems] = useState<any[]>([])
+type ChatBoxProps = ComponentProps<'div'> & {
+	items: any[] // Nhận dữ liệu từ Server Component truyền vào
+}
+
+export default function ChatBox({ items, className }: ChatBoxProps) {
 	const [open, setOpen] = useState(false)
+	const [isVisible, setIsVisible] = useState(false)
 
 	useEffect(() => {
-		getSite().then((data) => {
-			if (data?.chatbox?.items?.length) {
-				setSocialItems(data.chatbox.items)
+		const handleScroll = () => {
+			// Khi scroll quá 200px mới hiển thị
+			if (window.scrollY > 200) {
+				setIsVisible(true)
+				// Quan trọng: Gỡ bỏ lắng nghe ngay sau khi hiện để tối ưu performance
+				window.removeEventListener('scroll', handleScroll)
 			}
-		})
+		}
+
+		window.addEventListener('scroll', handleScroll)
+		return () => window.removeEventListener('scroll', handleScroll)
 	}, [])
 
-	if (!socialItems.length) return null
+	// Nếu không có data hoặc chưa scroll tới -> Không render gì cả (DOM nhẹ)
+	if (!items?.length || !isVisible) return null
 
 	return (
 		<div
 			className={cn(
 				'fixed right-8 bottom-16 z-50 flex flex-col items-end gap-2 max-md:right-4 max-md:bottom-16',
+				// Animation xuất hiện
+				'animate-in fade-in zoom-in duration-300',
 				className,
 			)}
 		>
-			{/* List social */}
+			{/* List social items */}
 			{open && (
 				<div className="flex flex-col items-end gap-2 transition-all">
-					{socialItems.map((item, key) =>
+					{items.map((item, key) =>
 						item._type === 'link' ? (
 							<SanityLink className="group" link={item} key={key}>
 								<div className="flex h-13 w-13 items-center justify-center rounded-full bg-white shadow-md transition-transform hover:scale-110 min-md:h-14 min-md:w-14">
@@ -63,7 +75,7 @@ export default function ChatBox({ className }: ComponentProps<'div'>) {
 				</div>
 			)}
 
-			{/* Button Messenger Toggle */}
+			{/* Toggle Button */}
 			<button
 				onClick={() => setOpen(!open)}
 				className="action flex h-13 w-13 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105 min-md:h-14 min-md:w-14"
@@ -134,6 +146,6 @@ function Icon({
 		)
 	}
 
-	// default icon for links
+	// Default icon
 	return <IoIosLink className={cn('text-gray-500', className)} {...props} />
 }
