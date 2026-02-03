@@ -6,93 +6,133 @@ export default defineType({
 	title: 'Affiliate Product',
 	type: 'object',
 	icon: LinkIcon,
+	// Sử dụng groups để tách biệt Cấu hình hiển thị và Nội dung
+	groups: [
+		{ name: 'display', title: 'Giao diện' },
+		{ name: 'content', title: 'Nội dung' },
+	],
 	fields: [
 		// --- CẤU HÌNH GIAO DIỆN ---
 		defineField({
 			name: 'layout',
 			title: 'Kiểu hiển thị',
 			type: 'string',
+			group: 'display',
 			options: {
 				list: [
 					{ title: 'Chỉ Button', value: 'button' },
-					{ title: 'Card Ngang (Horizontal - Liệt kê)', value: 'horizontal' },
-					{ title: 'Card Dọc (Vertical - So sánh/Lưới)', value: 'vertical' },
+					{ title: 'Card Ngang (Horizontal)', value: 'horizontal' },
+					{ title: 'Card Dọc (Vertical)', value: 'vertical' },
 				],
 				layout: 'radio',
 			},
 			initialValue: 'horizontal',
 		}),
 		defineField({
-			name: 'buttonColor',
-			title: 'Màu nút CTA',
-			description:
-				'Chọn màu phù hợp với ngữ cảnh (VD: Đỏ cho Sale, Xanh cho An toàn)',
+			name: 'alignment',
+			title: 'Căn chỉnh',
+			description: 'Căn trái, giữa hoặc phải cho module',
 			type: 'string',
+			group: 'display',
 			options: {
 				list: [
-					{ title: 'Mặc định (Đen/Brand)', value: 'default' },
-					{ title: 'Xanh lá (Amazon/Buy)', value: 'green' },
-					{ title: 'Đỏ (Hot/Sale)', value: 'red' },
-					{ title: 'Xanh dương (Info)', value: 'blue' },
-					{ title: 'Cam (Lưu ý)', value: 'orange' },
+					{ title: 'Trái', value: 'left' },
+					{ title: 'Giữa', value: 'center' },
+					{ title: 'Phải', value: 'right' },
+				],
+				layout: 'radio',
+			},
+			initialValue: 'center',
+		}),
+		defineField({
+			name: 'buttonColor',
+			title: 'Màu nút CTA',
+			type: 'string',
+			group: 'display',
+			options: {
+				list: [
+					{ title: 'Mặc định (Đen)', value: 'default' },
+					{ title: 'Xanh lá (Amazon)', value: 'green' },
+					{ title: 'Đỏ (Sale)', value: 'red' },
+					{ title: 'Xanh dương', value: 'blue' },
+					{ title: 'Cam', value: 'orange' },
 				],
 				layout: 'radio',
 			},
 			initialValue: 'default',
-			hidden: ({ parent }) => !parent?.layout, // Hiện luôn
 		}),
 
 		// --- NỘI DUNG ---
 		defineField({
+			name: 'badge',
+			title: 'Nhãn nổi bật',
+			description: 'VD: Best Choice, Editor Pick',
+			type: 'string',
+			group: 'content',
+			hidden: ({ parent }) => parent?.layout === 'button',
+		}),
+		defineField({
 			name: 'image',
 			title: 'Hình ảnh',
 			type: 'image',
+			group: 'content',
 			options: { hotspot: true },
-			// Chỉ Button thì không cần ảnh
 			hidden: ({ parent }) => parent?.layout === 'button',
 		}),
 		defineField({
 			name: 'title',
 			title: 'Tên sản phẩm',
 			type: 'string',
-			// Button không cần title dài dòng, lấy buttonText làm chính
+			group: 'content',
 			hidden: ({ parent }) => parent?.layout === 'button',
+			validation: (Rule) =>
+				Rule.custom((value, context) => {
+					// Ép kiểu parent để tránh lỗi truy cập thuộc tính layout
+					const parent = context.parent as { layout?: string } | undefined
+
+					if (parent?.layout !== 'button' && !value) {
+						return 'Vui lòng nhập tên sản phẩm cho Layout này'
+					}
+					return true
+				}),
 		}),
 		defineField({
 			name: 'rating',
-			title: 'Đánh giá (Sao)',
-			description: 'VD: 4.5 (Thị trường Mỹ rất thích xem rating)',
+			title: 'Đánh giá',
 			type: 'number',
+			group: 'content',
 			validation: (Rule) => Rule.min(0).max(5).precision(1),
 			hidden: ({ parent }) => parent?.layout === 'button',
 		}),
 		defineField({
 			name: 'price',
 			title: 'Giá',
-			description: 'VD: $99.00',
 			type: 'string',
+			group: 'content',
 			hidden: ({ parent }) => parent?.layout === 'button',
 		}),
 		defineField({
 			name: 'shortInfo',
-			title: 'Thông tin ngắn',
-			description: '1-2 dòng mô tả key point (VD: Best for battery life)',
+			title: 'Mô tả ngắn',
 			type: 'text',
 			rows: 2,
+			group: 'content',
 			hidden: ({ parent }) => parent?.layout === 'button',
 		}),
 
-		// --- LINK ---
+		// --- LINK (Luôn hiển thị) ---
 		defineField({
 			name: 'url',
 			title: 'Link Affiliate',
 			type: 'url',
-			validation: (Rule) => Rule.uri({ scheme: ['http', 'https'] }).required(),
+			group: 'content',
+			validation: (Rule) => Rule.required(),
 		}),
 		defineField({
 			name: 'buttonText',
-			type: 'string',
 			title: 'Chữ trên nút',
+			type: 'string',
+			group: 'content',
 			initialValue: 'Check Price',
 		}),
 	],
@@ -102,11 +142,12 @@ export default defineType({
 			subtitle: 'buttonText',
 			media: 'image',
 			layout: 'layout',
+			price: 'price',
 		},
-		prepare({ title, subtitle, media, layout }) {
+		prepare({ title, subtitle, media, layout, price }) {
 			return {
-				title: title || subtitle,
-				subtitle: `Layout: ${layout}`,
+				title: title || subtitle || 'Affiliate Link',
+				subtitle: `${layout.toUpperCase()} ${price ? `| ${price}` : ''}`,
 				media: media || LinkIcon,
 			}
 		},

@@ -73,6 +73,7 @@ export default defineType({
 					],
 				}),
 				{ type: 'custom-html' },
+				{ type: 'affiliateLink' },
 			],
 			group: 'content',
 		}),

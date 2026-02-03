@@ -15,6 +15,7 @@ import Link from 'next/link'
 import { formatVND } from '@/lib/utils'
 import { urlFor } from '@/sanity/lib/image'
 import Image from '@/ui/modules/prose/image'
+import AffiliateLink from '../affiliate-link'
 import CustomHtml from '../custom-html'
 import AnchoredHeading from '../prose/anchored-heading'
 import Categories from './categories'
@@ -357,6 +358,9 @@ export default function ProductContentClient({
 										'custom-html': ({ value }) => (
 											<CustomHtml {...value} className="my-6" />
 										),
+										affiliateLink: ({ value }: any) => {
+											return <AffiliateLink {...value} />
+										},
 									},
 								}}
 							/>
